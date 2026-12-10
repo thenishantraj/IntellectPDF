@@ -503,7 +503,7 @@ def generate_pdf_report(doc_summary_name, stats, analytics_data, agent_outputs):
     )
 
     # 1. Header & Metadata
-    story.append(Paragraph("DocLensAi: Executive Intelligence Report", title_style))
+    story.append(Paragraph("IntellectPDF: Executive Intelligence Report", title_style))
     story.append(Paragraph("IIT Patna Generative AI Capstone Project", subtitle_style))
     story.append(HRFlowable(width="100%", thickness=1.5, color=ACCENT_COLOR, spaceAfter=15))
 
@@ -655,7 +655,7 @@ def render_topbar(show_reset=False):
                 <div class="topbar-brand">
                     <div class="topbar-logo">🧠</div>
                     <div>
-                        <div class="topbar-title">DocLensAi</div>
+                        <div class="topbar-title">IntellectPDF</div>
                         <div class="topbar-caption">Multi-Agent Intelligence Platform · IIT Patna Capstone</div>
                     </div>
                 </div>
@@ -721,7 +721,7 @@ if not active_api_key:
             <div style="font-size:2.4rem; margin-bottom:10px;">🔐</div>
             <h3 style="margin-bottom:10px;">Gemini API Key Not Configured</h3>
             <p style="color:#64748B; font-size:0.95rem; line-height:1.6;">
-                DocLensAi requires a <b>GEMINI_API_KEY</b> to be configured on the server before it can run.
+                IntellectPDF requires a <b>GEMINI_API_KEY</b> to be configured on the server before it can run.
                 This platform does not accept API keys from the browser for security reasons.
             </p>
             <p style="color:#64748B; font-size:0.88rem; line-height:1.6; margin-top:14px;">
@@ -748,7 +748,7 @@ def render_landing_page():
             <div class="hero-badge"><span class="dot"></span> IIT Patna · Generative AI Capstone Project</div>
             <div class="hero-title">Turn dense PDFs into<br><span class="gradient">actionable intelligence</span></div>
             <p class="hero-subtitle">
-                DocLensAi is a multi-agent RAG platform that reads, indexes, compares, and interrogates your
+                IntellectPDF is a multi-agent RAG platform that reads, indexes, compares, and interrogates your
                 financial audits, medical reports, contracts, and research papers — with grounded, page-level
                 citations on every answer.
             </p>
@@ -1059,13 +1059,13 @@ def render_section4_agentic():
             st.download_button(
                 label="📥 Download PDF Report (.pdf)",
                 data=pdf_bytes,
-                file_name="DocLensAi_Executive_Report.pdf",
+                file_name="IntellectPDF_Executive_Report.pdf",
                 mime="application/pdf",
                 use_container_width=True
             )
 
         with dl_col2:
-            report_content = "# DocLensAi Executive Report\n"
+            report_content = "# IntellectPDF Executive Report\n"
             report_content += f"**Indexed Files:** {doc_summary_title}\n\n"
 
             if st.session_state.analytics_data:
@@ -1082,7 +1082,7 @@ def render_section4_agentic():
             st.download_button(
                 label="📝 Download Markdown Report (.md)",
                 data=report_content,
-                file_name="DocLensAi_Executive_Report.md",
+                file_name="IntellectPDF_Executive_Report.md",
                 mime="text/markdown",
                 use_container_width=True
             )
@@ -1224,7 +1224,7 @@ def render_footer():
     footer_html = """
     <div class="app-footer">
         <div class="footer-left">
-            Developed with ❤️ by <strong>Nishant Raj</strong> · DocLensAi Platform
+            Developed with ❤️ by <strong>Nishant Raj</strong> · IntellectPDF Platform
         </div>
         <div class="footer-socials">
             <!-- Email / Contact -->

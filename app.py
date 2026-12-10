@@ -28,7 +28,7 @@ GEMINI_MODEL = "gemini-3.1-flash-lite"
 
 
 st.set_page_config(
-    page_title="DocLensAi | Multi-Agent Intelligence Platform",
+    page_title="IntellectPDF | Multi-Agent Intelligence Platform",
     page_icon="🧠",
     layout="wide",
     initial_sidebar_state="collapsed"

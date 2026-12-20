@@ -5,6 +5,7 @@ langchain-community
 faiss-cpu
 sentence-transformers
 pypdf
+openpyxl
 plotly
 pandas
 reportlab

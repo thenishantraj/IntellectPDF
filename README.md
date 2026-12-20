@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=28&pause=1000&color=2563EB&center=true&vCenter=true&width=780&lines=IntellectPDF+%E2%80%94+Multi-Format+Document+Intelligence;PDF+%2B+Excel+%2B+CSV+Grounded+RAG+Platform;LLMs+%E2%80%A2+FAISS+%E2%80%A2+Light+%26+Dark+UI" alt="IntellectPDF Typing Banner" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=24&pause=1000&color=2563EB&center=true&vCenter=true&width=780&lines=IntellectPDF+%E2%80%94+Multi-Format+Document+Intelligence;PDF+%2B+Excel+%2B+CSV+Grounded+RAG+Platform;LLMs+%E2%80%A2+FAISS+%E2%80%A2+Light+%26+Dark+UI" alt="IntellectPDF Typing Banner" />
 
 # 🧠 IntellectPDF
 

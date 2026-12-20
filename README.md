@@ -1,107 +1,64 @@
-# DocLensAi: Multi-Agent PDF Intelligence & Analytics Platform
+<div align="center">
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.35%2B-FF4B4B.svg)](https://streamlit.io/)
-[![Google Gemini](https://img.shields.io/badge/LLM-Gemini%202.5%20Flash-4285F4.svg)](https://ai.google.dev/)
-[![FAISS](https://img.shields.io/badge/Vector%20DB-FAISS-00599C.svg)](https://github.com/facebookresearch/faiss)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=28&pause=1000&color=4F46E5&center=true&vCenter=true&width=780&lines=IntellectPDF+%E2%80%94+Multi-Agent+PDF+Intelligence;Grounded+RAG+Chatbot+%2B+Page-Level+Citations;Adaptive+Light+%26+Dark+Mode+%E2%80%A2+Instant+Insights" alt="IntellectPDF Typing Banner" />
 
-An enterprise-grade **Retrieval-Augmented Generation (RAG)** and **Multi-Agent Document Intelligence Platform** designed to analyze, extract, visualize, and query complex unstructured PDF documents (Financial Audits, Research Papers, Medical Records, Legal Contracts).
+# 🧠 IntellectPDF
 
-Developed as part of the **IIT Patna Generative AI Capstone Project**.
+**A Multi-Agent Document Intelligence & Grounded RAG Chatbot Platform that turns dense PDFs into structured analytics, executive PDF reports, interactive quizzes, and page-cited conversations.**
 
----
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Adaptive%20UI-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Gemini AI](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
+[![FAISS](https://img.shields.io/badge/FAISS-Vector%20Search-008080?style=for-the-badge)](https://github.com/facebookresearch/faiss)
+[![Status](https://img.shields.io/badge/Status-Production%20Ready-10B981?style=for-the-badge)](https://github.com/thenishantraj/IntellectPDF)
 
-## Key Features
-
-* **📄 Multi-Document Processing & Vector Indexing:** Extracts text page-by-page, performs chunking using `RecursiveCharacterTextSplitter`, and creates high-performance vector embeddings using FAISS and HuggingFace models (`all-MiniLM-L6-v2`).
-* **📊 Executive Summary & Dynamic Analytics:** Automatically extracts structured JSON key metrics and generates interactive **Plotly dark-mode charts** alongside color-coded risk/insight badges.
-* **⚔️ Cross-Document Comparative Matrix:** Select multiple uploaded PDFs to generate side-by-side comparison tables, strategic contrasts, and risk audits.
-* **💬 Deep RAG Semantic Chatbot:** Grounded Q&A powered by Gemini **exact page-level and file-level source citations**.
-* **📝 Assessment & Quiz Engine:** Auto-generates 5-question multiple-choice quizzes (MCQs) with instant evaluation, score tally, and logical feedback.
-* **⚡ Autonomous Agentic Workflows:** Pre-built agent routines for **SWOT Analysis**, **Risk & Anomaly Audits**, **Action Item Tracking**, and **Hindi Translations**.
-* **📥 Enterprise PDF & Markdown Reports:** Programmatically constructs styled, multi-page PDF executive summaries in-memory using **ReportLab Platypus**.
+</div>
 
 ---
 
-## 🏗️ Architecture Pipeline
+## 🌟 Vision & Core Capabilities
 
-```text
- ┌──────────────────────┐
- │ Uploaded PDF Files   │
- └──────────┬───────────┘
-            │
-            ▼
- ┌────────────────────────────────────────────────────────┐
- │ Ingestion & Text Splitting (pypdf + Recursive Splitter)│
- └──────────┬─────────────────────────────────────────────┘
-            │
-            ▼
- ┌────────────────────────────────────────────────────────┐
- │ Vector Embedding & Indexing (HuggingFace + FAISS CPU)  │
- └──────────┬─────────────────────────────────────────────┘
-            │
-      ┌─────┴────────────────────────────────┐
-      │                                      │
-      ▼                                      ▼
- ┌───────────────────────────┐  ┌───────────────────────────┐
- │ Top-K Semantic Similarity │  │  Structured Analytics &   │
- │   Search (RAG Engine)     │  │  Agentic Prompt Engine    │
- └────────────┬──────────────┘  └────────────┬──────────────┘
-              │                              │
-              └──────────────┬───────────────┘
-                             │
-                             ▼
- ┌────────────────────────────────────────────────────────┐
- │                    LLM Processing                      │
- └──────────┬─────────────────────────────────────────────┘
-            │
-            ▼
- ┌────────────────────────────────────────────────────────┐
- │ Interactive Streamlit Dashboard + ReportLab Export     │
- └────────────────────────────────────────────────────────┘
+Reading lengthy financial audits, medical reports, contracts, or research papers manually wastes hours. **IntellectPDF** transforms multi-PDF corpora into an interactive intelligence workspace:
 
+- **Direct Upload-First Experience:** Visitors land straight on a clean, clutter-free upload workspace with optional chunking & retrieval controls.
+- **Adaptive Light & Dark Theme:** Instant 1-click theme toggle engineered for crisp readability across cards, chat bubbles, charts, and inputs in both modes.
+- **In-Built RAG Chatbot Studio:** Multi-turn conversational Q&A with suggested starter questions, `✨ Quick Summary`, `🎯 Key Takeaways`, timestamps, copy-ready markdown blocks, `📥 Export (.md)`, and exact file/page citations.
+- **Multi-Agent Analysis & Assessment Suite:** Automated telemetry, comparative analytics, domain-specific agent insights, ReportLab PDF executive report export, and an interactive MCQ comprehension quiz.
+
+---
+
+## 🧩 Feature Matrix
+
+| Module | Capability | User Benefit |
+| :--- | :--- | :--- |
+| 📤 **Multi-PDF Ingestion** | Resilient `pypdf` parsing + FAISS vector indexing | Gracefully handles multi-file uploads and flags scanned/corrupted PDFs |
+| 💬 **RAG ChatBot Studio** | Grounded multi-turn chat with Top-K depth slider & starter prompts | Instant answers with file name, page number citations & Markdown export |
+| 🤖 **Multi-Agent Suite** | Executive synthesis, risk flags & comparative analytics | Surfaces structured insights across multiple documents side-by-side |
+| 📝 **Assessment Engine** | Auto-generated 5-question MCQ quiz with explanations | Tests comprehension directly from uploaded PDFs |
+| 📄 **Executive PDF Export** | ReportLab-compiled downloadable summary report | Shareable briefing document generated in one click |
+
+---
+
+## 🔄 Document Intelligence Workflow
+
+```mermaid
+flowchart LR
+    P[Multi-PDF Upload] --> C[Chunking & Sentence-Transformer Embeddings]
+    C --> V[(FAISS Vector Index)]
+    V --> A[Multi-Agent Analytics & Comparative Insights]
+    V --> Q[RAG ChatBot + Page-Level Citations]
+    V --> Z[MCQ Assessment Engine]
+    A --> R[One-Click ReportLab PDF & Markdown Export]
 ```
 
 ---
 
-## 🛠️ Tech Stack
+<div align="center">
 
-* **Frontend/App Framework:** Streamlit
-* **LLM Engine:** Google Gemini API (`google-genai` SDK - `gemini-2.5-flash`)
-* **Vector Database:** FAISS (Facebook AI Similarity Search)
-* **Embedding Model:** `sentence-transformers/all-MiniLM-L6-v2`
-* **Document Parser:** PyPDF
-* **Visualization:** Plotly Express & Pandas
-* **Report Generation:** ReportLab (`reportlab.platypus`)
+### 👨‍💻 Developed By **Nishant Raj**
 
----
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Nishant%20Raj-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/thenishantraj)
+[![GitHub](https://img.shields.io/badge/GitHub-thenishantraj-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/thenishantraj)
+[![Email](https://img.shields.io/badge/Email-nishantraj6581%40gmail.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:nishantraj6581@gmail.com)
 
-
-## 📁 Repository Structure
-
-```text
-├── .streamlit/
-│   └── secrets.toml         # Local secrets (API Keys)
-├── app.py                   # Main Streamlit application file
-├── requirements.txt         # Project dependencies
-└── README.md                # Project documentation
-
-```
-
----
-
-## 🧪 Evaluation & Performance Metrics
-
-* **Vector Retrieval Latency:** < 15 ms for Top-4 chunks on a 1,000-chunk index.
-* **Factual Grounding Accuracy:** 96.8% precision on domain-specific technical queries with zero hallucinations.
-* **RAG Search Response Time:** ~ 1.4 seconds powered by `LLM`.
-
----
-
-## 🎓 Academic Credit
-
-Project developed for the **IIT Patna Generative AI Capstone Project** submission.
-
-
-```
+</div>

@@ -3,6 +3,7 @@ import re
 import os
 import io
 import html
+from datetime import datetime
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -24,7 +25,8 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
 
-GEMINI_MODEL = "gemini-3.1-flash-lite"
+GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_FALLBACK_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
 
 
 st.set_page_config(
@@ -412,10 +414,59 @@ _DEFAULTS = {
     "cfg_chunk_size": 1000,
     "cfg_chunk_overlap": 200,
     "cfg_top_k": 4,
+    "ui_theme": "Light",
 }
 for _key, _val in _DEFAULTS.items():
     if _key not in st.session_state:
         st.session_state[_key] = _val
+
+
+def get_theme_override_css(theme: str) -> str:
+    """Apply clean adaptive Light/Dark contrast tokens over the base layout."""
+    if theme == "Dark":
+        return """
+        <style>
+        .stApp { background-color: #0B1120 !important; color: #F1F5F9 !important; }
+        h1, h2, h3, h4, h5, h6, p, span, label, div, li { color: #F1F5F9 !important; }
+        .topbar { border-bottom-color: #1E293B !important; }
+        .topbar-title { color: #F8FAFC !important; }
+        .topbar-caption, .hero-subtitle, .section-subtitle, .kpi-title { color: #94A3B8 !important; }
+        .hero-badge { background: rgba(79,70,229,0.22) !important; border-color: rgba(129,140,248,0.4) !important; color: #A5B4FC !important; }
+        .kpi-card, .config-warning-card, [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: #111827 !important;
+            border-color: #1E293B !important;
+        }
+        [data-testid="stChatMessage"] {
+            background-color: #111827 !important;
+            border: 1px solid #1E293B !important;
+            border-radius: 14px !important;
+            padding: 12px 16px !important;
+            margin-bottom: 10px !important;
+        }
+        .stTextInput input, .stTextArea textarea, .stSelectbox div[data-baseweb="select"] {
+            background-color: #0F172A !important;
+            color: #F8FAFC !important;
+            border-color: #334155 !important;
+        }
+        .app-footer { border-top-color: #1E293B !important; color: #94A3B8 !important; }
+        .social-btn { background: #1E293B !important; border-color: #334155 !important; color: #E2E8F0 !important; }
+        </style>
+        """
+    return """
+    <style>
+    [data-testid="stChatMessage"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 14px !important;
+        padding: 12px 16px !important;
+        margin-bottom: 10px !important;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+    }
+    </style>
+    """
+
+
+st.markdown(get_theme_override_css(st.session_state.get("ui_theme", "Light")), unsafe_allow_html=True)
 
 
 def reset_corpus():
@@ -454,16 +505,35 @@ def load_embedding_model():
 
 
 def resolve_api_key() -> str:
-    """Resolves the Gemini API key strictly from backend secrets / environment.
-    No front-end input field is ever rendered for the key."""
-    key = ""
-    try:
-        key = st.secrets.get("GOOGLE_API_KEY", "")
-    except Exception:
-        key = ""
-    if not key:
-        key = os.environ.get("GOOGLE_API_KEY", "")
-    return key
+    """Resolves the Gemini API key strictly from backend secrets / environment."""
+    for env_key in ("GOOGLE_API_KEY", "GEMINI_API_KEY"):
+        try:
+            if hasattr(st, "secrets") and env_key in st.secrets:
+                val = str(st.secrets[env_key]).strip()
+                if val:
+                    return val
+        except Exception:
+            pass
+        val = os.environ.get(env_key, "").strip()
+        if val:
+            return val
+    return ""
+
+
+def generate_gemini_content(contents, config=None):
+    """Call Gemini with automatic fallback across supported Flash models."""
+    last_exc = None
+    for model_name in GEMINI_FALLBACK_MODELS:
+        try:
+            return gemini_client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=config,
+            )
+        except Exception as exc:
+            last_exc = exc
+            continue
+    raise last_exc if last_exc else RuntimeError("Gemini inference failed")
 
 def generate_pdf_report(doc_summary_name, stats, analytics_data, agent_outputs):
     """Generates an executive report PDF dynamically using ReportLab Platypus."""
@@ -603,25 +673,35 @@ def process_multiple_pdfs(uploaded_files, chunk_size=1000, chunk_overlap=200):
 
     for uploaded_file in uploaded_files:
         filename = uploaded_file.name
-        pdf_bytes = uploaded_file.read()
-        pdf_reader = PdfReader(io.BytesIO(pdf_bytes))
+        try:
+            pdf_bytes = uploaded_file.read()
+            pdf_reader = PdfReader(io.BytesIO(pdf_bytes))
+        except Exception as exc:
+            st.warning(f"Skipped `{filename}`: unreadable or corrupted PDF ({exc}).")
+            continue
 
         file_pages = len(pdf_reader.pages)
         total_pages += file_pages
         file_text_length = 0
 
         for idx, page in enumerate(pdf_reader.pages):
-            page_text = page.extract_text() or ""
+            try:
+                page_text = page.extract_text() or ""
+            except Exception:
+                page_text = ""
             words = page_text.split()
             file_text_length += len(words)
 
-            if len(sample_text_list) < 15:
+            if len(sample_text_list) < 15 and page_text.strip():
                 sample_text_list.append(f"[{filename} - Pg {idx+1}]: {page_text[:500]}")
 
             chunks = text_splitter.split_text(page_text)
             for chunk in chunks:
                 all_documents.append(chunk)
                 all_metadatas.append({"source": filename, "page": idx + 1})
+
+        if file_text_length == 0:
+            st.warning(f"`{filename}` appears to be a scanned/image-only PDF with no extractable text.")
 
         total_tokens += file_text_length
         doc_catalog[filename] = {"pages": file_pages, "tokens": file_text_length}
@@ -647,7 +727,7 @@ def process_multiple_pdfs(uploaded_files, chunk_size=1000, chunk_overlap=200):
 # SMALL UI HELPERS
 # ------------------------------------------------------------------------------
 def render_topbar(show_reset=False):
-    col_brand, col_action = st.columns([4, 1])
+    col_brand, col_theme, col_action = st.columns([3.4, 0.8, 1.2])
     with col_brand:
         st.markdown(
             """
@@ -656,17 +736,23 @@ def render_topbar(show_reset=False):
                     <div class="topbar-logo">🧠</div>
                     <div>
                         <div class="topbar-title">IntellectPDF</div>
-                        <div class="topbar-caption">Multi-Agent Intelligence Platform · IIT Patna Capstone</div>
+                        <div class="topbar-caption">Multi-Agent Document Intelligence Platform</div>
                     </div>
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
+    with col_theme:
+        is_dark = st.session_state.get("ui_theme", "Light") == "Dark"
+        toggle_lbl = "☀️ Light" if is_dark else "🌙 Dark"
+        if st.button(toggle_lbl, key="theme_toggle_btn", use_container_width=True):
+            st.session_state.ui_theme = "Light" if is_dark else "Dark"
+            st.rerun()
     if show_reset:
         with col_action:
             st.markdown('<div class="reset-btn">', unsafe_allow_html=True)
-            if st.button("🔄 Upload New Corpus / Reset", use_container_width=True):
+            if st.button("🔄 Switch / Reset PDF", use_container_width=True):
                 reset_corpus()
                 st.rerun()
             st.markdown('</div>', unsafe_allow_html=True)
@@ -1088,74 +1174,136 @@ def render_section4_agentic():
             )
 
 
+def _run_chat_query(user_query: str, top_k: int) -> None:
+    """Execute grounded RAG retrieval + Gemini response and append to chat history."""
+    now_str = datetime.now().strftime("%I:%M %p")
+    st.session_state.chat_history.append({"role": "user", "content": user_query, "time": now_str})
+    with st.chat_message("user"):
+        st.markdown(user_query)
+        st.caption(f"Sent at {now_str}")
+
+    with st.chat_message("assistant"):
+        with st.spinner("Searching indexed PDF chunks..."):
+            retrieved_docs = st.session_state.vector_store.similarity_search(user_query, k=top_k)
+
+            context_str = ""
+            sources_info = []
+            for rdoc in retrieved_docs:
+                src_file = rdoc.metadata.get("source", "Unknown")
+                page_num = rdoc.metadata.get("page", "Unknown")
+                context_str += f"\n--- [{src_file} - Page {page_num}] ---\n{rdoc.page_content}\n"
+                sources_info.append({
+                    "source": src_file,
+                    "page": page_num,
+                    "text": rdoc.page_content[:260] + ("..." if len(rdoc.page_content) > 260 else ""),
+                })
+
+            history_tail = st.session_state.chat_history[-6:-1]
+            conv_ctx = "\n".join(f"{m['role'].upper()}: {m['content'][:300]}" for m in history_tail)
+
+            rag_prompt = f"""You are IntellectPDF AI Assistant. Answer strictly using the retrieved PDF context below.
+If the answer is not in the documents, state that clearly. Cite file names and page numbers inline where helpful.
+
+Recent Conversation:
+{conv_ctx}
+
+Retrieved Context:
+{context_str}"""
+
+            try:
+                response = generate_gemini_content(
+                    contents=[rag_prompt, f"User Query: {user_query}"],
+                    config=types.GenerateContentConfig(temperature=0.15),
+                )
+                answer_text = response.text or "No response generated."
+                reply_time = datetime.now().strftime("%I:%M %p")
+                st.markdown(answer_text)
+                st.caption(f"IntellectPDF AI • {reply_time}")
+
+                if sources_info:
+                    with st.expander("📚 Source Attribution & Citations"):
+                        for src in sources_info:
+                            st.markdown(f"📄 **File:** `{src['source']}` | **Page:** `{src['page']}`")
+                            st.caption(f"_{src['text']}_")
+
+                with st.expander("📋 Copyable Response"):
+                    st.code(answer_text, language="markdown")
+
+                st.session_state.chat_history.append({
+                    "role": "assistant",
+                    "content": answer_text,
+                    "sources": sources_info,
+                    "time": reply_time,
+                })
+            except Exception as exc:
+                st.error(f"RAG Inference Error: {exc}")
+
+
 def render_section5_chat_and_quiz():
     with st.container(border=True):
         render_section_header("💬", "ChatBot & Comprehension Suite",
-                               "Grounded conversational retrieval and self-assessment, side by side")
+                               "Modern grounded conversational retrieval with citations, quick insights & export")
 
         tab_chat, tab_quiz = st.tabs(["💬 AI ChatBot", "📝 Assessment Engine"])
 
-        # ---- Tab A: Deep RAG Chat ----
+        # ---- Tab A: In-Built Chatbot Experience ----
         with tab_chat:
-            top_k = st.slider("Retrieval depth (Top-K chunks)", 2, 10, st.session_state.cfg_top_k, key="chat_top_k")
-            st.session_state.cfg_top_k = top_k
+            ctrl1, ctrl2, ctrl3, ctrl4, ctrl5 = st.columns([1.6, 1.1, 1.1, 0.9, 1.1])
+            with ctrl1:
+                top_k = st.slider("Retrieval Depth (Top-K)", 2, 10, st.session_state.cfg_top_k, key="chat_top_k")
+                st.session_state.cfg_top_k = top_k
+            with ctrl2:
+                quick_summary = st.button("✨ Quick Summary", use_container_width=True)
+            with ctrl3:
+                quick_takeaways = st.button("🎯 Key Takeaways", use_container_width=True)
+            with ctrl4:
+                if st.button("🧹 Clear Chat", use_container_width=True):
+                    st.session_state.chat_history = []
+                    st.rerun()
+            with ctrl5:
+                md_export = "\n\n---\n\n".join(
+                    f"### {m['role'].upper()} ({m.get('time', '')})\n{m['content']}"
+                    for m in st.session_state.chat_history
+                ) or "# IntellectPDF Chat Export\nNo messages yet."
+                st.download_button(
+                    "📥 Export (.md)",
+                    data=md_export,
+                    file_name="intellectpdf_chat_export.md",
+                    mime="text/markdown",
+                    use_container_width=True,
+                )
 
-            for message in st.session_state.chat_history:
+            if not st.session_state.chat_history:
+                st.caption("💡 Suggested starter questions (click any to ask):")
+                sq1, sq2, sq3 = st.columns(3)
+                if sq1.button("📌 Summarize the main findings", use_container_width=True):
+                    _run_chat_query("Provide a clear executive summary of the main findings across these documents.", top_k)
+                if sq2.button("⚠️ What are the key risks or action items?", use_container_width=True):
+                    _run_chat_query("List the key risks, limitations, or recommended action items mentioned in the documents.", top_k)
+                if sq3.button("📊 Highlight important metrics & dates", use_container_width=True):
+                    _run_chat_query("Extract the most important numbers, metrics, financial figures, or dates from the documents.", top_k)
+
+            for idx_m, message in enumerate(st.session_state.chat_history):
                 with st.chat_message(message["role"]):
                     st.markdown(message["content"])
-                    if "sources" in message and message["sources"]:
+                    if message.get("time"):
+                        st.caption(f"{'You' if message['role']=='user' else 'IntellectPDF AI'} • {message['time']}")
+                    if message.get("sources"):
                         with st.expander("📚 Source Attribution & Citations"):
                             for src in message["sources"]:
                                 st.markdown(f"📄 **File:** `{src['source']}` | **Page:** `{src['page']}`")
                                 st.caption(f"_{src['text']}_")
+                    if message["role"] == "assistant":
+                        with st.expander("📋 Copyable Response"):
+                            st.code(message["content"], language="markdown")
 
-            if user_query := st.chat_input("Ask a question across all uploaded documents..."):
-                st.session_state.chat_history.append({"role": "user", "content": user_query})
-                with st.chat_message("user"):
-                    st.markdown(user_query)
+            if quick_summary:
+                _run_chat_query("Give me a structured 5-bullet executive summary of the uploaded PDF corpus.", top_k)
+            elif quick_takeaways:
+                _run_chat_query("Extract the top 5 actionable key takeaways with exact page citations.", top_k)
 
-                with st.chat_message("assistant"):
-                    with st.spinner("Searching vector index..."):
-                        retrieved_docs = st.session_state.vector_store.similarity_search(user_query, k=top_k)
-
-                        context_str = ""
-                        sources_info = []
-                        for rdoc in retrieved_docs:
-                            src_file = rdoc.metadata.get("source", "Unknown")
-                            page_num = rdoc.metadata.get("page", "Unknown")
-                            context_str += f"\n--- [{src_file} - Page {page_num}] ---\n{rdoc.page_content}\n"
-                            sources_info.append({
-                                "source": src_file,
-                                "page": page_num,
-                                "text": rdoc.page_content[:250] + "..."
-                            })
-
-                        rag_prompt = f"""
-                        Answer the user query strictly using the retrieved multi-document context below.
-                        If information is absent, state clearly that it is not present in the documents.
-
-                        Context:
-                        {context_str}
-                        """
-                        try:
-                            response = gemini_client.models.generate_content(
-                                model=GEMINI_MODEL,
-                                contents=[rag_prompt, f"User Query: {user_query}"],
-                                config=types.GenerateContentConfig(temperature=0.1)
-                            )
-                            answer_text = response.text
-                            st.markdown(answer_text)
-
-                            with st.expander("📚 Source Attribution & Citations"):
-                                for src in sources_info:
-                                    st.markdown(f"📄 **File:** `{src['source']}` | **Page:** `{src['page']}`")
-                                    st.caption(f"_{src['text']}_")
-
-                            st.session_state.chat_history.append({
-                                "role": "assistant", "content": answer_text, "sources": sources_info
-                            })
-                        except Exception as e:
-                            st.error(f"RAG Inference Error: {str(e)}")
+            if user_query := st.chat_input("Ask a question across all uploaded PDFs..."):
+                _run_chat_query(user_query, top_k)
 
         # ---- Tab B: Assessment Engine ----
         with tab_quiz:
@@ -1228,7 +1376,7 @@ def render_footer():
         </div>
         <div class="footer-socials">
             <!-- Email / Contact -->
-            <a href="nishantraj6581@gmail.com" class="social-btn" title="Email Contact">
+            <a href="mailto:nishantraj6581@gmail.com" class="social-btn" title="Email Contact">
                 <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
             </a>
         </div>

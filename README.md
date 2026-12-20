@@ -8,7 +8,6 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Modular%20UI-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Gemini AI](https://img.shields.io/badge/Google%20Gemini-3.5%20Flash--Lite-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
 [![FAISS](https://img.shields.io/badge/FAISS-Vector%20Search-008080?style=for-the-badge)](https://github.com/facebookresearch/faiss)
 [![Status](https://img.shields.io/badge/Status-Production%20Ready-10B981?style=for-the-badge)](https://github.com/thenishantraj/IntellectPDF)
 
